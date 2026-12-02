@@ -1,0 +1,39 @@
+booking_id,client,service,date,start_time,duration_min,price_usd,status,booked_on,is_returning_client
+GB-001,Priya (sample),Lace Front styling / restyle,2026-11-03,17:00,60,75,no-show,2026-10-30,True
+GB-003,Faith (sample),Lace Front Install + styling,2026-11-04,09:30,150,185,no-show,2026-10-22,False
+GB-002,Lena (sample),Closure / frontal touch-up,2026-11-04,17:30,60,65,completed,2026-10-30,False
+GB-004,Amara (sample),Closure / frontal touch-up,2026-11-05,15:30,60,65,completed,2026-10-21,True
+GB-005,Olivia (sample),Lace Front wash + install,2026-11-05,17:30,150,175,completed,2026-10-26,True
+GB-007,Chloe (sample),Lace Front styling / restyle,2026-11-06,11:30,60,75,completed,2026-10-21,False
+GB-006,Amara (sample),Lace Front wash + install,2026-11-06,16:30,150,175,completed,2026-10-24,True
+GB-009,Rosa (sample),Lace Front Install,2026-11-07,11:30,120,150,booked,2026-10-20,True
+GB-010,Sofia (sample),Closure / frontal touch-up,2026-11-07,13:30,60,65,completed,2026-10-29,True
+GB-013,Jasmine (sample),Closure / frontal touch-up,2026-11-08,10:00,60,65,booked,2026-10-21,True
+GB-012,Elena (sample),Lace Front Install,2026-11-08,11:00,120,150,completed,2026-10-23,False
+GB-011,Priya (sample),Closure / frontal touch-up,2026-11-08,14:30,60,65,booked,2026-10-24,True
+GB-014,Priya (sample),Lace Front styling / restyle,2026-11-09,12:30,60,75,cancelled,2026-10-26,True
+GB-015,Priya (sample),Closure / frontal touch-up,2026-11-10,15:30,60,65,completed,2026-11-01,False
+GB-016,Sofia (sample),Lace Front wash + install,2026-11-11,10:30,150,175,booked,2026-11-03,True
+GB-017,Dana (sample),Lace Front Install + styling,2026-11-12,10:30,150,185,completed,2026-11-11,False
+GB-018,Dana (sample),Lace Front Install,2026-11-13,10:30,120,150,completed,2026-11-07,True
+GB-019,Olivia (sample),Closure / frontal touch-up,2026-11-14,15:30,60,65,completed,2026-11-11,True
+GB-020,Sofia (sample),Lace Front styling / restyle,2026-11-15,15:30,60,75,completed,2026-11-06,True
+GB-021,Olivia (sample),Closure / frontal touch-up,2026-11-16,09:00,60,65,completed,2026-11-13,True
+GB-023,Grace (sample),Lace Front styling / restyle,2026-11-16,12:00,60,75,completed,2026-11-02,True
+GB-025,Quinn (sample),Lace Front Install + styling,2026-11-17,11:00,150,185,completed,2026-11-14,True
+GB-026,Faith (sample),Lace Front wash + install,2026-11-18,17:30,150,175,booked,2026-11-07,True
+GB-028,Amara (sample),Lace Front Install,2026-11-19,10:00,120,150,completed,2026-11-10,False
+GB-029,Grace (sample),Lace Front Install,2026-11-19,17:00,120,150,completed,2026-11-18,True
+GB-030,Tiana (sample),Lace Front Install,2026-11-20,11:00,120,150,completed,2026-11-13,True
+GB-031,Nia (sample),Lace Front Install,2026-11-20,16:30,120,150,completed,2026-11-04,True
+GB-032,Lena (sample),Lace Front Install,2026-11-21,10:00,120,150,completed,2026-11-03,False
+GB-033,Maya (sample),Haircut + style,2026-11-03,10:00,60,65,completed,2026-10-28,True
+GB-034,Zoe (sample),Silk press,2026-11-04,14:00,90,95,completed,2026-10-30,False
+GB-035,Imani (sample),Color / highlights,2026-11-06,09:00,150,140,completed,2026-10-25,True
+GB-036,Aaliyah (sample),Braids / protective style,2026-11-10,09:00,240,180,completed,2026-10-28,True
+GB-037,Nora (sample),Wash + blowout,2026-11-12,14:00,60,55,completed,2026-11-05,False
+GB-038,Maya (sample),Haircut + style,2026-11-13,14:00,60,65,booked,2026-11-08,True
+GB-039,Zoe (sample),Silk press,2026-11-14,10:00,90,95,completed,2026-11-10,False
+GB-040,Imani (sample),Color / highlights,2026-11-15,10:00,150,140,booked,2026-11-09,True
+GB-041,Nora (sample),Wash + blowout,2026-11-17,14:30,60,55,completed,2026-11-12,True
+GB-042,Aaliyah (sample),Braids / protective style,2026-11-21,13:00,240,180,booked,2026-11-15,True

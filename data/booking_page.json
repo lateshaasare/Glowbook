@@ -1,0 +1,137 @@
+{
+  "about": "My name is Latesha, I am a home based hairstylist who loves and specializes in lace front installs! I'm also a full-time student. I love creating safe and comfortable environments for my clients, and making sure every client feels confident and beautiful. I can't wait to welcome you into my chair.",
+  "contact_email": "bookswithtxsh@outlook.com",
+  "deposit": "$20 non-refundable deposit to $OnlyTxsh on CashApp, applied to your total. Remaining balance due at the end of your appointment, CashApp or cash only.",
+  "hours": "Mon - Sat, Sundays closed",
+  "instagram": "StyledByTesha",
+  "location": "Pickerington, Ohio — appointment address provided after your booking is confirmed.",
+  "policies": "15-minute grace period, then a $15 late fee. Cancel or reschedule at least 24 hours ahead — late cancellations are 50% of the service price (excluding the deposit). No lace front drop-off — bring your lace front with you. Reinstalls not previously done by me must be clean, with clear photos/videos of the lace before booking. Arrive with hair freshly washed and fully blow-dried. No extra guests unless approved. DM for questions. Squeeze-ins are $30 extra and same-day bookings are $50 extra.",
+  "services": [
+    {
+      "duration_min": 180,
+      "price_usd": 120,
+      "service": "Lace Front Install"
+    },
+    {
+      "duration_min": 150,
+      "price_usd": 100,
+      "service": "Lace Front Reinstall (previously done by me)"
+    },
+    {
+      "duration_min": 180,
+      "price_usd": 130,
+      "service": "Lace Front Reinstall (not previously done by me)"
+    },
+    {
+      "duration_min": 150,
+      "price_usd": 110,
+      "service": "Closure Install"
+    },
+    {
+      "duration_min": 240,
+      "price_usd": 145,
+      "service": "Lace Front Updo"
+    },
+    {
+      "duration_min": 45,
+      "price_usd": 60,
+      "service": "Lace Front Touch Ups"
+    },
+    {
+      "duration_min": 60,
+      "price_usd": 65,
+      "service": "Haircut + style"
+    },
+    {
+      "duration_min": 90,
+      "price_usd": 95,
+      "service": "Silk press"
+    },
+    {
+      "duration_min": 150,
+      "price_usd": 140,
+      "service": "Color / highlights"
+    },
+    {
+      "duration_min": 240,
+      "price_usd": 180,
+      "service": "Braids / protective style"
+    },
+    {
+      "duration_min": 60,
+      "price_usd": 55,
+      "service": "Wash + blowout"
+    }
+  ],
+  "studio_name": "Styled by Tesha",
+  "stylist": "Latesha Asare",
+  "tagline": "Hi, I'm Latesha — home-based hairstylist in Pickerington, Ohio",
+  "template": "bold-black",
+  "welcome": "Book your hair appointment below — lace front installs, reinstalls, updos and touch-ups. You will get a confirmation text right away.",
+  "looks": [
+    {
+      "name": "Chocolate Brown Waves",
+      "service": "Lace Front Install",
+      "photo_file": "data/looks/brown-waves.png"
+    },
+    {
+      "name": "Jet Black Waves",
+      "service": "Lace Front Install",
+      "photo_file": "data/looks/black-waves.png"
+    },
+    {
+      "name": "Sleek Straight Frontal",
+      "service": "Lace Front Install",
+      "photo_file": "data/looks/straight-frontal.png"
+    }
+  ],
+  "shop_storefront": "",
+  "tiktok": "0nlytxsh",
+  "shop_products": [
+    {
+      "name": "Body Wave 1",
+      "service": "Lace Front Install",
+      "link": "https://a.co/d/09kbtE5Q"
+    },
+    {
+      "name": "Body Wave 2",
+      "service": "Lace Front Install",
+      "link": "https://a.co/d/0iRIcvWt"
+    },
+    {
+      "name": "Body Wave 3",
+      "service": "Lace Front Install",
+      "link": "https://a.co/d/0hSC2UiO"
+    },
+    {
+      "name": "Body Wave 4",
+      "service": "Lace Front Install",
+      "link": "https://a.co/d/050EdjKw"
+    },
+    {
+      "name": "Body Wave 5",
+      "service": "Lace Front Install",
+      "link": "https://a.co/d/0fT7dInv"
+    },
+    {
+      "name": "Body Wave 6",
+      "service": "Lace Front Install",
+      "link": "https://a.co/d/037DmO2T"
+    },
+    {
+      "name": "Deep Wave",
+      "service": "Lace Front Install",
+      "link": "https://www.tiktok.com/t/ZT9UweFtFgrU4-AwMIC/"
+    }
+  ],
+  "videos": [
+    {
+      "title": "Aftercare — keep your install looking fresh",
+      "url": ""
+    },
+    {
+      "title": "Curling tutorial",
+      "url": "https://www.youtube.com/watch?v=e3Ge4moCtYQ"
+    }
+  ]
+}
