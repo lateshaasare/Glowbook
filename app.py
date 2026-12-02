@@ -110,7 +110,13 @@ st.info("Demo data: every booking, client and dollar amount in this app comes fr
 # booking view clean without a password to manage.)
 CLIENT_PAGES = ["View my website", "Book an appointment"]
 ALL_PAGES = CLIENT_PAGES + ["Dashboard", "Booking page editor", "Reminder texts"]
-_client_mode = st.query_params.get("client", "") == "1"
+# st.query_params arrived in Streamlit 1.30; older versions (like the one
+# on Latesha's Mac) only have st.experimental_get_query_params, which
+# returns a dict of lists. Try the new one first, fall back to the old.
+try:
+    _client_mode = st.query_params.get("client", "") == "1"
+except AttributeError:
+    _client_mode = st.experimental_get_query_params().get("client", [""])[0] == "1"
 
 def _editor_hint(html):
     """Stylist-facing hint: shown in the full app, hidden on the client link."""
@@ -657,7 +663,7 @@ elif nav == "Book an appointment":
     tmpl = TEMPLATES.get(page.get("template", "bold-black"), TEMPLATES["bold-black"])
     st.markdown(
         f"<div style='background:{tmpl['background']};color:#111111;border-left:6px solid {tmpl['accent']};"
-        f"padding:12px;border-radius:8px;'><b>{page['studio_name']}</b> — {tmpl['label']}<br>"
+        f"padding:12px;border-radius:8px;'><b>{page['studio_name']}</b><br>"
         f"{page.get('about', '')}</div>",
         unsafe_allow_html=True)
     st.write(f"📍 {page.get('location', '')}  •  🕐 {page.get('hours', '')}")
@@ -752,9 +758,12 @@ elif nav == "Book an appointment":
         st.caption("No-show risk is a transparent rule-based heuristic for this class "
                    "demo, not a trained model on real client history.")
 
-    st.subheader("Upcoming bookings (sample + any you add)")
-    upcoming = df[df["status"] == "booked"].sort_values(["date", "start_time"])
-    st.dataframe(upcoming, use_container_width=True)
+    # Upcoming bookings list other clients by name — stylist-only. On the
+    # client link this table is hidden; the Dashboard shows it instead.
+    if not _client_mode:
+        st.subheader("Upcoming bookings (sample + any you add)")
+        upcoming = df[df["status"] == "booked"].sort_values(["date", "start_time"])
+        st.dataframe(upcoming, use_container_width=True)
 
 # ------------------------------------------------------------- Dashboard ---
 elif nav == "Dashboard":
