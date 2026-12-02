@@ -181,6 +181,15 @@ booking shows the price breakdown (service + fees = total) and the fee is
 saved on the booking. No real payment is taken in the app — the money is
 still handled outside it (CashApp / cash), as with the deposit,
 conflict check, sample dataset and dashboard charts.
+Client-only link: classmates book from
+https://glowbook-app.streamlit.app/?client=1 — that link shows ONLY
+View my website and Book an appointment, so a client never even sees the
+Dashboard, Booking page editor or Reminder texts. The plain link
+(https://glowbook-app.streamlit.app) shows all five pages — that is the
+stylist's full app, for the stylist herself and for the professor grading
+it. It is a demo split, not security: anyone who deletes `?client=1`
+from the link gets the full app, which is fine for a class demo — it
+keeps the booking view clean without a password to manage.
 
 **Planned, not built yet:** a real DM connection for Glow Chat (so it can
 answer clients inside Instagram DMs instead of only on the booking page),
@@ -283,6 +292,7 @@ with Google.
 - [ ] This final guide (`FINAL-GUIDE.md`)
 - [ ] GitHub link (in this guide and in the ZIP)
 - [x] Logo picked (Gold Diamond, black + gold) and in the app header + `assets/logo/`; template stays Bold Black (the agreed fallback) unless she picks another in the editor
+- [x] Client-only link checked: https://glowbook-app.streamlit.app/?client=1 shows only View my website and Book an appointment; the plain link shows all five pages for the stylist and the professor
 
 ## Still to decide before the ZIP is built
 

@@ -98,14 +98,33 @@ st.info("Demo data: every booking, client and dollar amount in this app comes fr
         "the synthetic SAMPLE dataset in `data/bookings.csv`. Replace it with your "
         "own bookings when you are ready — nothing here is presented as real business results.")
 
-nav = st.sidebar.radio("Go to", ["View my website", "Book an appointment", "Dashboard", "Booking page editor", "Reminder texts"])
-st.sidebar.markdown("---")
-st.sidebar.markdown(
-    "**Why GlowBook beats Acuity / Squire**\n"
-    "- Edit your booking page right here — no Etsy template, no Canva round-trip.\n"
-    "- Edit reminder texts on your phone and preview exactly what the client sees.\n"
-    "- An automatic confirmation text goes out the second a client books."
-)
+# ------------------------------------------------- Client-only link ------
+# Two links, one app. The normal link shows all five pages — the stylist's
+# full app (website, booking, Dashboard, editor, reminder texts). The
+# client link ends in ?client=1 and shows ONLY the two pages a client
+# needs — View my website and Book an appointment — so a classmate with
+# that link can book but never even sees the stylist pages.
+# Client link: https://glowbook-app.streamlit.app/?client=1
+# (Demo note, not security: anyone who deletes ?client=1 from the link
+# gets the full app. For this class demo that is fine — it keeps the
+# booking view clean without a password to manage.)
+CLIENT_PAGES = ["View my website", "Book an appointment"]
+ALL_PAGES = CLIENT_PAGES + ["Dashboard", "Booking page editor", "Reminder texts"]
+_client_mode = st.query_params.get("client", "") == "1"
+
+def _editor_hint(html):
+    """Stylist-facing hint: shown in the full app, hidden on the client link."""
+    return html if not _client_mode else ""
+
+nav = st.sidebar.radio("Go to", CLIENT_PAGES if _client_mode else ALL_PAGES)
+if not _client_mode:
+    st.sidebar.markdown("---")
+    st.sidebar.markdown(
+        "**Why GlowBook beats Acuity / Squire**\n"
+        "- Edit your booking page right here — no Etsy template, no Canva round-trip.\n"
+        "- Edit reminder texts on your phone and preview exactly what the client sees.\n"
+        "- An automatic confirmation text goes out the second a client books."
+    )
 
 # -------------------------------------------------- View my website ------
 # This is the client-facing booking website a stylist makes in GlowBook:
@@ -149,8 +168,8 @@ if nav == "View my website":
                     f"<div style='background:#6D4C41;color:#FDFBF7;border-radius:200px 200px "
                     f"12px 12px;height:340px;display:flex;align-items:center;justify-content:center;"
                     f"font-family:{serif};font-size:64px;'>{initials}</div>"
-                    f"<p style='text-align:center;color:#6D4C41;'>Add your photo in the "
-                    f"Booking page editor</p>",
+                    + _editor_hint(f"<p style='text-align:center;color:#6D4C41;'>Add your photo in the "
+                                   f"Booking page editor</p>"),
                     unsafe_allow_html=True)
         with col_text:
             st.markdown(
@@ -211,8 +230,8 @@ if nav == "View my website":
                     f"<div style='background:#E8E2DA;color:#111111;border-radius:16px;"
                     f"height:340px;display:flex;align-items:center;justify-content:center;"
                     f"font-family:{serif};font-size:64px;'>{initials}</div>"
-                    f"<p style='text-align:center;color:#666666;'>Add your photo in the "
-                    f"Booking page editor</p>",
+                    + _editor_hint(f"<p style='text-align:center;color:#666666;'>Add your photo in the "
+                                   f"Booking page editor</p>"),
                     unsafe_allow_html=True)
         with col_text:
             st.markdown(
@@ -342,8 +361,8 @@ if nav == "View my website":
                     f"width:220px;height:220px;display:flex;align-items:center;"
                     f"justify-content:center;font-family:{serif};font-size:48px;"
                     f"margin:0 auto;'>{initials}</div>"
-                    f"<p style='text-align:center;color:#666666;'>Add your photo in the "
-                    f"Booking page editor</p>",
+                    + _editor_hint(f"<p style='text-align:center;color:#666666;'>Add your photo in the "
+                                   f"Booking page editor</p>"),
                     unsafe_allow_html=True)
         with col_text:
             first_name = page["stylist"].split()[0]
@@ -431,8 +450,8 @@ if nav == "View my website":
                         f"<div style='background:#E8E2DA;border-radius:12px;height:180px;"
                         f"display:flex;align-items:center;justify-content:center;color:#111111;"
                         f"font-size:18px;text-align:center;padding:12px;'>{look.get('name', '')}"
-                        f"<br><span style='font-size:13px;color:#666666;'>photo goes here — "
-                        f"add yours in the Booking page editor</span></div>",
+                        + _editor_hint(f"<br><span style='font-size:13px;color:#666666;'>photo goes here — "
+                                       f"add yours in the Booking page editor</span>") + "</div>",
                         unsafe_allow_html=True)
                 st.write(f"**{look.get('name', '')}**")
                 if svc:
@@ -492,7 +511,8 @@ if nav == "View my website":
                     st.write("Link coming soon.")
     else:
         st.write("Product picks coming soon — the stylist adds her Amazon links in "
-                 "the Booking page editor.")
+                 "the Booking page editor." if not _client_mode else
+                 "Product picks coming soon.")
     st.markdown("#### 🎬 Watch — prep & aftercare")
     videos = page.get("videos", [])
     vid_cols = st.columns(2)
@@ -503,7 +523,7 @@ if nav == "View my website":
                 st.video(vid["url"])
             else:
                 st.write("Video coming soon — add a YouTube link in the Booking "
-                         "page editor.")
+                         "page editor." if not _client_mode else "Video coming soon.")
     # Glow Chat — answers clients' questions from the stylist's own data:
     # prices, services, when bookings open, deposit and policies, and it
     # checks the calendar for availability. When it is not sure, it says
