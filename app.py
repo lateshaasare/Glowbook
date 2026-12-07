@@ -895,9 +895,16 @@ elif nav == "Dashboard":
         latest_email = latest.get("email", "")
         latest_email = "" if pd.isna(latest_email) else str(latest_email).strip()
         st.subheader("📥 Latest booking")
+        # Sample bookings have no total_usd yet (that column is added
+        # when a booking is made in the app), so fall back to the
+        # service price instead of crashing.
+        latest_total = latest.get("total_usd", None)
+        if pd.isna(latest_total):
+            latest_total = latest.get("price_usd", None)
+        total_txt = f" (${int(latest_total)} total)" if not pd.isna(latest_total) else ""
         st.write(f"**{latest['client']}** — {latest['service']}, "
-                 f"{latest['date']} at {fmt_time_12h(str(latest['start_time']))} "
-                 f"(${int(latest['total_usd'])} total)"
+                 f"{latest['date']} at {fmt_time_12h(str(latest['start_time']))}"
+                 f"{total_txt}"
                  + (f" • {latest_email}" if latest_email else ""))
 
     active = df[df["status"] != "cancelled"].copy()
