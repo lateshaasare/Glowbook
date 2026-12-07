@@ -12,6 +12,14 @@
 > hairstylists and their clients. Nothing in it is presented as real that is
 > only a sample.
 
+## Links — frontend, backend, and code (what to click)
+
+| Label | Link | Who it is for | What it shows |
+|---|---|---|---|
+| **Frontend — client booking page** | https://bit.ly/styled-by-tesha | Clients — and the professor, to test booking as a client | Only Home + Book an appointment. A client never sees the Dashboard, Booking page editor, or Reminder texts. |
+| **Backend — stylist app (full app)** | https://glowbook-app.streamlit.app | The stylist — and the professor, to grade the full app | All 5 pages: View my website, Book an appointment, Dashboard, Booking page editor, Reminder texts. The live app on Streamlit Cloud is also the backend: it holds the one bookings file, so a booking made on the client link shows up on the Dashboard here. |
+| **GitHub — code + history** | https://github.com/lateshaasare/Glowbook | The professor, to read the code and see the commit history | All code, data, assets, and this guide. |
+
 ---
 
 ## 1. What GlowBook is
@@ -92,7 +100,7 @@ secrets in section 6.
 
 | File | What it is |
 |---|---|
-| `app.py` (1,218 lines) | The Streamlit app. 5 pages in the full app: View my website, Book an appointment, Dashboard, Booking page editor, Reminder texts. The client link shows only Home and Book an appointment (see section 6). |
+| `app.py` (1,225 lines) | The Streamlit app. 5 pages in the full app: View my website, Book an appointment, Dashboard, Booking page editor, Reminder texts. The client link shows only Home and Book an appointment (see section 6). |
 | `glowbook.py` (595 lines) | The booking rules, kept separate so they can be tested and explained: loading/saving bookings, conflict detection, next-free-slot finder, template rendering, booking fees, Smart Rebook, Glow Chat, a rule-based no-show risk score, and best-effort email sending (confirmation to the client, notification to the stylist). Section comments explain each part. |
 | `data/bookings.csv` (38 rows) | The dataset — see section 4. |
 | `data/booking_page.json` | The editable booking page: studio name, tagline, about, hours, location, contact, deposit and policies, template choice, the service menu, Book the Look gallery, shop products and videos, and TikTok handle. Edit it in the app, in Booking page editor. |
@@ -340,7 +348,8 @@ more expensive plan to do it.
    - Commit 5: final ZIP-ready check before December 2
 4. The repository link is now at the top of this guide —
    https://github.com/lateshaasare/Glowbook — include the same link in
-   the final ZIP. The repo is still empty until the upload in step 3.
+   the final ZIP. The upload in step 3 is done — the repo now holds the
+   full project (7 commits as of December 7, 2026).
 
 If GitHub says "Too many requests / secondary rate limit": close the tab,
 do not keep clicking or refreshing, wait at least 15 minutes (it can take
@@ -351,11 +360,11 @@ with Google.
 
 ## 10. Final ZIP checklist (due December 7, 2026)
 
-- [ ] All project code (`app.py`, `glowbook.py`, `requirements.txt`)
-- [ ] All assets (dataset `data/bookings.csv`, booking page
+- [x] All project code (`app.py`, `glowbook.py`, `requirements.txt`)
+- [x] All assets (dataset `data/bookings.csv`, booking page
       `data/booking_page.json`, chosen logo in `assets/logo/`)
-- [ ] This final guide (`FINAL-GUIDE.md`)
-- [ ] GitHub link (in this guide and in the ZIP)
+- [x] This final guide (`FINAL-GUIDE.md`)
+- [x] GitHub link (in this guide and in the ZIP)
 - [x] Logo picked (Gold Diamond, black + gold) and in the app header + `assets/logo/`; template stays Bold Black (the agreed fallback) unless she picks another in the editor
 - [x] Client-only link checked: https://bit.ly/styled-by-tesha shows only Home and Book an appointment; the plain link shows all five pages for the stylist and the professor
 
@@ -386,4 +395,7 @@ rules (today–Dec 31), 10:00 AM–7:00 PM 12-hour times, email field +
 confirmation email (send-if-configured, see section 6), thank-you page,
 Dashboard Latest booking card, Glow Chat email notification, bit.ly client
 link, deadline moved to December 7, 2026. Verified in a test copy with
-real screenshots (see section 2).*
+real screenshots (see section 2). Updated December 7, 2026: Dashboard
+crash fix (Latest booking falls back to the service price when a booking
+has no total yet), double-booking test passed on the Mac copy, links
+section added with frontend/backend labels, final checklist completed.*
