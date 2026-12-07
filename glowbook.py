@@ -8,7 +8,9 @@ labelled as such, for the class demo and dashboard.
 from __future__ import annotations
 
 import json
+import smtplib
 from datetime import date, datetime, time, timedelta
+from email.message import EmailMessage
 from pathlib import Path
 
 import pandas as pd
@@ -252,6 +254,71 @@ def fmt_time_12h(t: str) -> str:
         return str(t)
 
 
+def _send_email(cfg, *, to, subject, body):
+    """Best-effort email. Returns True if it was sent. cfg is a dict
+    with smtp_host, smtp_port, smtp_user, smtp_password — read from the
+    app's Streamlit secrets, never from the code. An empty cfg (email
+    not set up yet) or any failure means 'not sent': the app shows the
+    confirmation on screen instead and never crashes the booking."""
+    cfg = cfg or {}
+    user = cfg.get("smtp_user", "")
+    password = cfg.get("smtp_password", "")
+    if not user or not password or not to:
+        return False
+    try:
+        msg = EmailMessage()
+        msg["From"] = user
+        msg["To"] = to
+        msg["Subject"] = subject
+        msg.set_content(body)
+        with smtplib.SMTP(cfg.get("smtp_host", "smtp.gmail.com"),
+                          int(cfg.get("smtp_port", 587))) as server:
+            server.starttls()
+            server.login(user, password)
+            server.send_message(msg)
+        return True
+    except Exception:
+        return False
+
+
+def send_booking_emails(cfg, *, studio_name, stylist_email, client_email,
+                        client, service, appt_date, appt_time, total,
+                        confirmation):
+    """Confirmation email to the client + a booking notification to the
+    stylist, so she gets the booking on her end the moment it is made.
+    Returns {"client": bool, "stylist": bool}. With no email set up yet
+    both are False and the app shows the confirmation on screen."""
+    time12 = fmt_time_12h(appt_time)
+    client_ok = _send_email(
+        cfg, to=client_email,
+        subject=f"Booking confirmed — {studio_name}",
+        body=(f"Hi {client},\n\nThank you for booking!\n\n"
+              f"{service} — {appt_date} at {time12}\nTotal: ${total}\n\n"
+              f"{confirmation}\n\n— {studio_name}"))
+    stylist_ok = _send_email(
+        cfg, to=stylist_email,
+        subject=f"New booking — {client}, {service}, {appt_date}",
+        body=(f"New booking on {studio_name}:\n\n"
+              f"Client: {client} ({client_email})\n"
+              f"Service: {service}\nWhen: {appt_date} at {time12}\n"
+              f"Total: ${total}\n\n{confirmation}"))
+    return {"client": client_ok, "stylist": stylist_ok}
+
+
+def send_chat_notification(cfg, *, stylist_email, studio_name, question):
+    """Tell the stylist a client asked Glow Chat something it could not
+    answer, so she can reply from her Dashboard. Best-effort: False
+    when email is not set up yet or the send fails."""
+    if not stylist_email:
+        return False
+    return _send_email(
+        cfg, to=stylist_email,
+        subject=f"Glow Chat — a client needs your reply ({studio_name})",
+        body=(f"A client asked Glow Chat something it could not answer:\n\n"
+              f'"{question}"\n\nReply from your Dashboard — '
+              f"Glow Chat questions."))
+
+
 def render_template(template: str, *, client: str, service: str,
                     stylist: str, appt_date: str, appt_time: str) -> str:
     """Fill a reminder/confirmation template. Unknown placeholders are
@@ -328,18 +395,14 @@ def no_show_risk(*, booked_on: str, appt_date: str,
 
 
 def next_available_slot(df: pd.DataFrame, appt_date: str, duration_min: int,
-                        open_hour: int = 9, close_hour: int = 19):
-    """First free start time (on the half hour) on appt_date, or None."""
-    for hour in range(open_hour, close_hour):
-        for minute in (0, 30):
-            start = f"{hour:02d}:{minute:02d}"
-            end = (datetime.combine(date.fromisoformat(appt_date),
-                                    time(hour, minute))
-                   + timedelta(minutes=int(duration_min)))
-            if end.hour > close_hour or (end.hour == close_hour and end.minute > 0):
-                continue
-            if find_conflict(df, appt_date, start, duration_min) is None:
-                return start
+                        open_hour: int = 10, close_hour: int = 19):
+    """First free start time (on the half hour, 10:00 AM – 7:00 PM) on
+    appt_date, or None. Start times are the booking hours; a long service
+    may run past 7:00 PM, just as the booking form allows."""
+    for start_min in range(open_hour * 60, close_hour * 60 + 1, 30):
+        start = f"{start_min // 60:02d}:{start_min % 60:02d}"
+        if find_conflict(df, appt_date, start, duration_min) is None:
+            return start
     return None
 
 
@@ -449,18 +512,13 @@ def answer_chat(page: dict, message: str) -> tuple[str, bool]:
 
 
 def free_slots(df: pd.DataFrame, appt_date: str, duration_min: int) -> list[str]:
-    """Free start times (30-minute grid, 09:00–18:30) for a service of
-    duration_min on appt_date, checked against the bookings data.
-    The service must finish by 19:00."""
+    """Free start times (30-minute grid, 10:00 AM – 7:00 PM) for a service
+    of duration_min on appt_date, checked against the bookings data."""
     slots: list[str] = []
-    for h in range(9, 19):
-        for m in (0, 30):
-            start_min = h * 60 + m
-            if start_min + duration_min > 19 * 60:
-                continue
-            start = f"{h:02d}:{m:02d}"
-            if find_conflict(df, appt_date, start, duration_min) is None:
-                slots.append(start)
+    for start_min in range(10 * 60, 19 * 60 + 1, 30):
+        start = f"{start_min // 60:02d}:{start_min % 60:02d}"
+        if find_conflict(df, appt_date, start, duration_min) is None:
+            slots.append(start)
     return slots
 
 

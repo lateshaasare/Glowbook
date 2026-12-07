@@ -39,6 +39,8 @@ from glowbook import (
     save_bookings,
     save_chat_notifications,
     save_page,
+    send_booking_emails,
+    send_chat_notification,
 )
 
 st.set_page_config(page_title="GlowBook", page_icon="✨", layout="wide")
@@ -54,6 +56,35 @@ def _pick_service(name):
     st.session_state["chosen_service"] = name
 
 
+# Booking hours: 10:00 AM – 7:00 PM, every 30 minutes. Stored as 24-hour
+# "HH:MM" strings (the conflict check needs those); shown to the client
+# in regular 12-hour time via fmt_time_12h — no military time.
+BOOKING_TIME_OPTIONS = [f"{m // 60:02d}:{m % 60:02d}"
+                        for m in range(10 * 60, 19 * 60 + 1, 30)]
+
+
+def _date_bounds():
+    """Bookable dates: today through Dec 31 of the current year. No past
+    dates, and nothing past the current year."""
+    today = date.today()
+    return today, date(today.year, 12, 31)
+
+
+def _email_config():
+    """Email sending settings from Streamlit secrets (Streamlit Cloud:
+    app settings → Secrets). Empty dict = not set up yet; the app shows
+    confirmations on screen instead. No password lives in the code or
+    the zip — Latesha adds it in Streamlit's settings, never in a file."""
+    try:
+        cfg = st.secrets.get("email", {})
+        return {"smtp_host": cfg.get("smtp_host", "smtp.gmail.com"),
+                "smtp_port": cfg.get("smtp_port", 587),
+                "smtp_user": cfg.get("smtp_user", ""),
+                "smtp_password": cfg.get("smtp_password", "")}
+    except Exception:
+        return {}
+
+
 def render_services_grouped(page):
     """Services as collapsible sections — one per family. A client taps a
     section (e.g. Lace Front Install) and sees all its options with time
@@ -63,8 +94,8 @@ def render_services_grouped(page):
              "in that service — time and price already set.")
     picked = st.session_state.get("chosen_service", "")
     if picked:
-        st.success(f"✓ Booking **{picked}** — scroll down to the booking "
-                   f"form below, it's already set to this service.")
+        st.success(f"✓ Booking **{picked}** — scroll down to finish "
+                   f"booking, it's already set to this service.")
     for name, svcs in group_services(page["services"]):
         label = f"{name} ({len(svcs)} option{'s' if len(svcs) != 1 else ''})"
         # Keep the section with the picked service open, so the tap
@@ -102,14 +133,18 @@ st.info("Demo data: every booking, client and dollar amount in this app comes fr
 # Two links, one app. The normal link shows all five pages — the stylist's
 # full app (website, booking, Dashboard, editor, reminder texts). The
 # client link ends in ?client=1 and shows ONLY the two pages a client
-# needs — View my website and Book an appointment — so a classmate with
-# that link can book but never even sees the stylist pages.
-# Client link: https://glowbook-app.streamlit.app/?client=1
+# needs — Home (the top of the website: stylist, hours, contact) and Book
+# an appointment (services and everything under them, with the booking
+# form) — so a classmate with that link can book but never even sees the
+# stylist pages.
+# Client link: https://bit.ly/styled-by-tesha
+# (which forwards to https://glowbook-app.streamlit.app/?client=1)
 # (Demo note, not security: anyone who deletes ?client=1 from the link
 # gets the full app. For this class demo that is fine — it keeps the
 # booking view clean without a password to manage.)
-CLIENT_PAGES = ["View my website", "Book an appointment"]
-ALL_PAGES = CLIENT_PAGES + ["Dashboard", "Booking page editor", "Reminder texts"]
+CLIENT_PAGES = ["Home", "Book an appointment"]
+ALL_PAGES = ["View my website", "Book an appointment", "Dashboard",
+             "Booking page editor", "Reminder texts"]
 # st.query_params arrived in Streamlit 1.30; older versions (like the one
 # on Latesha's Mac) only have st.experimental_get_query_params, which
 # returns a dict of lists. Try the new one first, fall back to the old.
@@ -132,15 +167,55 @@ if not _client_mode:
         "- An automatic confirmation text goes out the second a client books."
     )
 
+# ------------------------------------------------- Thank-you page ------
+# After a booking, the client lands on a thank-you page of its own
+# instead of seeing the form again with an inline message. The page
+# shows what she booked, the total, and the confirmation (or that the
+# confirmation email is on its way). Switching pages in the sidebar
+# clears it, and "Book another appointment" clears it too.
+if st.session_state.get("_last_nav") != nav:
+    st.session_state.pop("show_thank_you", None)
+    st.session_state["_last_nav"] = nav
+if st.session_state.get("show_thank_you"):
+    last = st.session_state.get("last_booking_msg", {})
+    st.header("Thank you for booking! 🎉")
+    st.write(f"**{last.get('client', '')}** — {last.get('service', '')}, "
+             f"{last.get('date', '')} at {fmt_time_12h(last.get('time', ''))}.")
+    if last.get("parts"):
+        st.write(f"**Total:** {last['service']} ${last['price']} + "
+                 f"{' + '.join(last['parts'])} = **${last['total']}**.")
+    else:
+        st.write(f"**Total:** {last['service']} ${last['price']}.")
+    if last.get("email_sent"):
+        st.success(f"A confirmation email is on its way to {last.get('email', '')}.")
+    elif last.get("email"):
+        st.info("Your confirmation is below — email is not set up yet, so "
+                "keep this page or take a screenshot of it.")
+    if last.get("photo"):
+        st.write("📸 Your sample picture was saved with your booking — "
+                 "your stylist will see it.")
+    st.markdown("**📱 Your confirmation:**")
+    st.code(last.get("confirmation", ""))
+    if not _client_mode and last.get("risk_level"):
+        st.markdown(f"**No-show risk: {last['risk_level']}**")
+        for r in last.get("risk_reasons", []):
+            st.write(f"- {r}")
+    if st.button("Book another appointment"):
+        st.session_state.pop("show_thank_you", None)
+        st.session_state.pop("last_booking_msg", None)
+        st.session_state.pop("chosen_service", None)
+        st.rerun()
+    st.stop()
+
 # -------------------------------------------------- View my website ------
 # This is the client-facing booking website a stylist makes in GlowBook:
 # her template, her about, her services and prices, her hours and
 # policies — and a client can book right here. No dashboard, no editor,
 # no list of all bookings for the client to see.
-if nav == "View my website":
-    tmpl = TEMPLATES.get(page.get("template", "bold-black"), TEMPLATES["bold-black"])
-    layout = TEMPLATES.get(page.get("template", "bold-black"),
-                           TEMPLATES["bold-black"]).get("layout", "classic")
+def _website_intro(page, tmpl, layout):
+    """The top of the booking website: banner, stylist photo/about,
+    location, hours, contact and policies — the part the client sees
+    on Home. Services and everything below live in _website_rest."""
     if layout == "elegant":
         # Elegant Brown — inspired by the FacesByBolu booking site Latesha
         # shared (cream + deep brown, serif headings, arched stylist photo,
@@ -203,7 +278,6 @@ if nav == "View my website":
                 f"margin:6px 0;color:#3E2723;background:#FFFFFF;'>"
                 f"✓ &nbsp;{rule.upper()}</div>",
                 unsafe_allow_html=True)
-        render_services_grouped(page)
     elif layout == "pretty":
         # Pretty Cream — inspired by the House Of Pretty booking site
         # Latesha shared (soft warm-grey cream, black serif + script
@@ -287,7 +361,6 @@ if nav == "View my website":
                 f"letter-spacing:1px;\"><b>{title}</b></p>"
                 f"<p style='font-size:13px;'>{body}</p></div>",
                 unsafe_allow_html=True)
-        render_services_grouped(page)
         hours_col, contact_col = st.columns(2)
         hours_col.markdown(
             f"<div style='border:1px solid #111111;border-radius:12px;padding:18px;"
@@ -414,7 +487,6 @@ if nav == "View my website":
             st.markdown(
                 f"<p style='color:#111111;font-size:16px;'>✓ &nbsp;{rule}</p>",
                 unsafe_allow_html=True)
-        render_services_grouped(page)
     else:
         # No studio-name heading here — the app header at the top of the
         # page already says Styled by Tesha, so printing it again was the
@@ -428,7 +500,13 @@ if nav == "View my website":
         c1.markdown(f"**📍 Location**\n\n{page.get('location', '')}")
         c2.markdown(f"**🕐 Hours**\n\n{page.get('hours', '')}")
         c3.markdown(f"**✉️ Get in touch**\n\n{page.get('contact_email', '')}\n\n📸 Instagram: {page.get('instagram', '')}")
-        render_services_grouped(page)
+
+def _website_rest(page, tmpl, layout):
+    """Services and everything under them: the service sections, the
+    booking policies, Book the Look, Shop, Watch, Glow Chat and the
+    booking form. This is what the client sees on Book an appointment."""
+    render_services_grouped(page)
+    if layout == "classic":
         with st.expander("Booking policies — tap to see"):
             st.write(f"**Deposit:** {escape_dollars(page.get('deposit', ''))}")
             st.write(escape_dollars(page.get("policies", "")))
@@ -553,6 +631,12 @@ if nav == "View my website":
                 st.session_state["chat_history"].append(("glow", answer))
             else:
                 log_chat_notification(chat_q.strip())
+                # She gets the question on her end too, so she can reply
+                # from her Dashboard. Best-effort: nothing happens until
+                # email is set up (see _email_config).
+                send_chat_notification(
+                    _email_config(), stylist_email=page.get("contact_email", ""),
+                    studio_name=page["studio_name"], question=chat_q.strip())
                 st.session_state["chat_history"].append(
                     ("glow", "I'm not sure about that one — I've let Latesha "
                              "know, and she'll reply herself."))
@@ -561,13 +645,16 @@ if nav == "View my website":
     chat_service = st.selectbox("Service",
                                 [s["service"] for s in page["services"]],
                                 key="chat_service")
-    chat_date = st.date_input("Date", value=date(2026, 11, 30), key="chat_date")
+    chat_date = st.date_input("Date", value=date.today(), min_value=date.today(),
+                              max_value=date(date.today().year, 12, 31),
+                              key="chat_date")
     if st.button("Check what's free"):
         svc = next(s for s in page["services"] if s["service"] == chat_service)
         slots = free_slots(df, chat_date.isoformat(), svc["duration_min"])
         if slots:
             st.success(f"Free on {chat_date} for {chat_service} "
-                       f"({svc['duration_min']} min): " + ", ".join(slots))
+                       f"({svc['duration_min']} min): "
+                       + ", ".join(fmt_time_12h(s) for s in slots))
         else:
             st.write(f"Nothing free on {chat_date} for {chat_service} — "
                      f"try another day.")
@@ -583,13 +670,17 @@ if nav == "View my website":
     # Services with a Book the Look photo already show the style; for the
     # rest, ask the client for a sample picture of what she'd like.
     look_services = {look.get("service", "") for look in page.get("looks", [])}
+    today, last_day = _date_bounds()
     with st.form("website_booking_form"):
         client = st.text_input("Your name", placeholder="e.g. Amara")
+        email = st.text_input("Email", placeholder="e.g. amara@email.com")
         chosen = st.session_state.get("chosen_service", "")
         default_idx = list(services).index(chosen) if chosen in services else 0
         service_name = st.selectbox("Service", list(services), index=default_idx)
-        appt_date = st.date_input("Date", value=date(2026, 11, 24), min_value=date(2026, 11, 23))
-        start = st.selectbox("Start time", [f"{h:02d}:{m:02d}" for h in range(9, 19) for m in (0, 30)])
+        appt_date = st.date_input("Date", value=today, min_value=today,
+                                  max_value=last_day)
+        start = st.selectbox("Start time", BOOKING_TIME_OPTIONS,
+                             format_func=fmt_time_12h)
         returning = st.checkbox("Returning client")
         photo = None
         if service_name not in look_services:
@@ -603,14 +694,18 @@ if nav == "View my website":
     if submitted:
         if not client.strip():
             st.error("Add your name first.")
+        elif not email.strip() or "@" not in email:
+            st.error("Add your email so we can send your confirmation.")
+        elif appt_date < today or appt_date > last_day:
+            st.error(f"Pick a date from today through Dec 31, {today.year}.")
         else:
             conflict = find_conflict(df, appt_date.isoformat(), start, svc["duration_min"])
             if conflict:
                 st.error(f"That slot is already taken — {conflict['service']} "
-                         f"at {conflict['start_time']} on {conflict['date']}. Pick another time.")
+                         f"at {fmt_time_12h(conflict['start_time'])} on {conflict['date']}. Pick another time.")
                 alt = next_available_slot(df, appt_date.isoformat(), svc["duration_min"])
                 if alt:
-                    st.info(f"Next free slot that day for a {svc['duration_min']}-minute service: **{alt}**.")
+                    st.info(f"Next free slot that day for a {svc['duration_min']}-minute service: **{fmt_time_12h(alt)}**.")
             else:
                 existing = [int(str(b).split("-")[-1]) for b in df["booking_id"]
                             if str(b).startswith("GB-") and str(b).split("-")[-1].isdigit()]
@@ -618,7 +713,8 @@ if nav == "View my website":
                 fee, parts, total = booking_fees(svc["price_usd"], appt_date, False)
                 photo_path = save_client_photo(photo, new_id)
                 row = {
-                    "booking_id": new_id, "client": client.strip(), "service": service_name,
+                    "booking_id": new_id, "client": client.strip(),
+                    "email": email.strip(), "service": service_name,
                     "date": appt_date.isoformat(), "start_time": start,
                     "duration_min": svc["duration_min"], "price_usd": svc["price_usd"],
                     "fee_usd": fee, "total_usd": total,
@@ -626,36 +722,49 @@ if nav == "View my website":
                     "is_returning_client": returning, "photo": photo_path,
                 }
                 save_bookings(pd.concat([df, pd.DataFrame([row])], ignore_index=True))
-                # Keep the confirmation visible after the rerun below, so the
-                # client actually sees the price breakdown and the text.
+                confirmation = render_template(
+                    page.get("confirmation_template", DEFAULT_CONFIRMATION),
+                    client=client.strip(), service=service_name,
+                    stylist=page["stylist"], appt_date=str(appt_date),
+                    appt_time=fmt_time_12h(start))
+                # Confirmation email to the client + a notification to the
+                # stylist, so she gets the booking on her end. When email
+                # is not set up yet both are False and the thank-you page
+                # shows the confirmation instead.
+                sent = send_booking_emails(
+                    _email_config(), studio_name=page["studio_name"],
+                    stylist_email=page.get("contact_email", ""),
+                    client_email=email.strip(), client=client.strip(),
+                    service=service_name, appt_date=str(appt_date),
+                    appt_time=start, total=total, confirmation=confirmation)
+                # The thank-you page (shown after the rerun below) carries
+                # the price breakdown and the confirmation text.
                 st.session_state["last_booking_msg"] = {
-                    "client": client.strip(), "service": service_name,
-                    "date": str(appt_date), "time": start,
-                    "price": svc["price_usd"], "parts": parts, "total": total,
-                    "photo": photo_path,
-                    "confirmation": render_template(
-                        page.get("confirmation_template", DEFAULT_CONFIRMATION),
-                        client=client.strip(), service=service_name,
-                        stylist=page["stylist"], appt_date=str(appt_date),
-                        appt_time=start),
+                    "client": client.strip(), "email": email.strip(),
+                    "service": service_name, "date": str(appt_date),
+                    "time": start, "price": svc["price_usd"],
+                    "parts": parts, "total": total, "photo": photo_path,
+                    "confirmation": confirmation, "email_sent": sent["client"],
                 }
+                st.session_state["show_thank_you"] = True
                 st.rerun()
-    last = st.session_state.get("last_booking_msg")
-    if last:
-        st.success(f"Thank you for booking! {last['client']} — {last['service']}, "
-                   f"{last['date']} at {last['time']}.")
-        if last["parts"]:
-            st.write(f"**Price:** {last['service']} ${last['price']} + "
-                     f"{' + '.join(last['parts'])} = **${last['total']} total**.")
-        else:
-            st.write(f"**Price:** {last['service']} ${last['price']}.")
-        if last.get("photo"):
-            st.write("📸 Your sample picture was saved with your booking — "
-                     "your stylist will see it.")
-        st.markdown("**📱 You will get a confirmation text right away:**")
-        st.code(last["confirmation"])
-    st.caption(f"Thank you for booking — {page['studio_name']} • Template: {tmpl['label']}")
 
+if nav == "View my website":
+    tmpl = TEMPLATES.get(page.get("template", "bold-black"), TEMPLATES["bold-black"])
+    layout = TEMPLATES.get(page.get("template", "bold-black"),
+                           TEMPLATES["bold-black"]).get("layout", "classic")
+    _website_intro(page, tmpl, layout)
+    _website_rest(page, tmpl, layout)
+elif nav == "Home":
+    tmpl = TEMPLATES.get(page.get("template", "bold-black"), TEMPLATES["bold-black"])
+    layout = TEMPLATES.get(page.get("template", "bold-black"),
+                           TEMPLATES["bold-black"]).get("layout", "classic")
+    _website_intro(page, tmpl, layout)
+elif nav == "Book an appointment" and _client_mode:
+    tmpl = TEMPLATES.get(page.get("template", "bold-black"), TEMPLATES["bold-black"])
+    layout = TEMPLATES.get(page.get("template", "bold-black"),
+                           TEMPLATES["bold-black"]).get("layout", "classic")
+    _website_rest(page, tmpl, layout)
 # ---------------------------------------------------------------- Book ---
 elif nav == "Book an appointment":
     st.header("Book an appointment")
@@ -673,13 +782,17 @@ elif nav == "Book an appointment":
         st.write(escape_dollars(page.get("policies", "")))
     services = {s["service"]: s for s in page["services"]}
     look_services = {look.get("service", "") for look in page.get("looks", [])}
+    today, last_day = _date_bounds()
     with st.form("booking_form"):
         client = st.text_input("Client name", placeholder="e.g. Amara")
+        email = st.text_input("Client email", placeholder="e.g. amara@email.com")
         chosen = st.session_state.get("chosen_service", "")
         default_idx = list(services).index(chosen) if chosen in services else 0
         service_name = st.selectbox("Service", list(services), index=default_idx)
-        appt_date = st.date_input("Date", value=date(2026, 11, 24), min_value=date(2026, 11, 23))
-        start = st.selectbox("Start time", [f"{h:02d}:{m:02d}" for h in range(9, 19) for m in (0, 30)])
+        appt_date = st.date_input("Date", value=today, min_value=today,
+                                  max_value=last_day)
+        start = st.selectbox("Start time", BOOKING_TIME_OPTIONS,
+                             format_func=fmt_time_12h)
         returning = st.checkbox("Returning client")
         squeeze_in = st.checkbox(
             "Squeeze-in — this client DM'd for a slot the website showed as "
@@ -697,14 +810,18 @@ elif nav == "Book an appointment":
     if submitted:
         if not client.strip():
             st.error("Add a client name first.")
+        elif not email.strip() or "@" not in email:
+            st.error("Add the client's email so we can send the confirmation.")
+        elif appt_date < today or appt_date > last_day:
+            st.error(f"Pick a date from today through Dec 31, {today.year}.")
         else:
             conflict = find_conflict(df, appt_date.isoformat(), start, svc["duration_min"])
             if conflict:
                 st.error(f"That slot overlaps {conflict['client']}'s {conflict['service']} "
-                         f"at {conflict['start_time']} on {conflict['date']}. Pick another time.")
+                         f"at {fmt_time_12h(conflict['start_time'])} on {conflict['date']}. Pick another time.")
                 alt = next_available_slot(df, appt_date.isoformat(), svc["duration_min"])
                 if alt:
-                    st.info(f"Next free slot that day for a {svc['duration_min']}-minute service: **{alt}**.")
+                    st.info(f"Next free slot that day for a {svc['duration_min']}-minute service: **{fmt_time_12h(alt)}**.")
             else:
                 existing = [int(str(b).split("-")[-1]) for b in df["booking_id"]
                             if str(b).startswith("GB-") and str(b).split("-")[-1].isdigit()]
@@ -712,7 +829,8 @@ elif nav == "Book an appointment":
                 fee, parts, total = booking_fees(svc["price_usd"], appt_date, squeeze_in)
                 photo_path = save_client_photo(photo, new_id)
                 row = {
-                    "booking_id": new_id, "client": client.strip(), "service": service_name,
+                    "booking_id": new_id, "client": client.strip(),
+                    "email": email.strip(), "service": service_name,
                     "date": appt_date.isoformat(), "start_time": start,
                     "duration_min": svc["duration_min"], "price_usd": svc["price_usd"],
                     "fee_usd": fee, "total_usd": total,
@@ -723,40 +841,29 @@ elif nav == "Book an appointment":
                 level, reasons = no_show_risk(
                     booked_on=row["booked_on"], appt_date=row["date"],
                     is_returning_client=returning, start_time=start)
-                # Keep the confirmation visible after the rerun below, so the
-                # stylist actually sees the price breakdown and the text.
+                confirmation = render_template(
+                    page.get("confirmation_template", DEFAULT_CONFIRMATION),
+                    client=client.strip(), service=service_name,
+                    stylist=page["stylist"], appt_date=str(appt_date),
+                    appt_time=fmt_time_12h(start))
+                sent = send_booking_emails(
+                    _email_config(), studio_name=page["studio_name"],
+                    stylist_email=page.get("contact_email", ""),
+                    client_email=email.strip(), client=client.strip(),
+                    service=service_name, appt_date=str(appt_date),
+                    appt_time=start, total=total, confirmation=confirmation)
+                # The thank-you page (shown after the rerun below) carries
+                # the price breakdown and the confirmation text.
                 st.session_state["last_booking_msg"] = {
-                    "client": client.strip(), "service": service_name,
-                    "date": str(appt_date), "time": start,
-                    "price": svc["price_usd"], "parts": parts, "total": total,
-                    "photo": photo_path,
-                    "confirmation": render_template(
-                        page.get("confirmation_template", DEFAULT_CONFIRMATION),
-                        client=client.strip(), service=service_name,
-                        stylist=page["stylist"], appt_date=str(appt_date),
-                        appt_time=start),
+                    "client": client.strip(), "email": email.strip(),
+                    "service": service_name, "date": str(appt_date),
+                    "time": start, "price": svc["price_usd"],
+                    "parts": parts, "total": total, "photo": photo_path,
+                    "confirmation": confirmation, "email_sent": sent["client"],
                     "risk_level": level, "risk_reasons": reasons,
                 }
+                st.session_state["show_thank_you"] = True
                 st.rerun()
-
-    last = st.session_state.get("last_booking_msg")
-    if last:
-        st.success(f"Booked! {last['client']} — {last['service']}, "
-                   f"{last['date']} at {last['time']}.")
-        if last["parts"]:
-            st.write(f"**Price:** {last['service']} ${last['price']} + "
-                     f"{' + '.join(last['parts'])} = **${last['total']} total**.")
-        else:
-            st.write(f"**Price:** {last['service']} ${last['price']}.")
-        if last.get("photo"):
-            st.write(f"📸 Sample picture saved with the booking: {last['photo']}")
-        st.markdown("**📱 Automatic confirmation text — sent right after booking:**")
-        st.code(last["confirmation"])
-        st.markdown(f"**No-show risk: {last['risk_level']}**")
-        for r in last["risk_reasons"]:
-            st.write(f"- {r}")
-        st.caption("No-show risk is a transparent rule-based heuristic for this class "
-                   "demo, not a trained model on real client history.")
 
     # Upcoming bookings list other clients by name — stylist-only. On the
     # client link this table is hidden; the Dashboard shows it instead.
@@ -774,6 +881,24 @@ elif nav == "Dashboard":
     c2.metric("Completed (sample)", summary["completed"])
     c3.metric("No-show rate (sample)", f"{summary['no_show_rate']}%")
     c4.metric("Sample revenue, completed", f"${summary['sample_revenue_usd']:,}")
+
+    # Latest booking — the first thing she checks: who just booked, for
+    # what and when. Bookings made on the live link land in this same
+    # file on Streamlit Cloud, so they show up here (and by email, once
+    # email is set up).
+    booked = df[df["status"] == "booked"].copy()
+    if not booked.empty:
+        booked["booked_on_dt"] = pd.to_datetime(booked["booked_on"], errors="coerce")
+        booked = booked.dropna(subset=["booked_on_dt"])
+    if not booked.empty:
+        latest = booked.sort_values("booked_on_dt", ascending=False).iloc[0]
+        latest_email = latest.get("email", "")
+        latest_email = "" if pd.isna(latest_email) else str(latest_email).strip()
+        st.subheader("📥 Latest booking")
+        st.write(f"**{latest['client']}** — {latest['service']}, "
+                 f"{latest['date']} at {fmt_time_12h(str(latest['start_time']))} "
+                 f"(${int(latest['total_usd'])} total)"
+                 + (f" • {latest_email}" if latest_email else ""))
 
     active = df[df["status"] != "cancelled"].copy()
     if not active.empty:
@@ -1086,6 +1211,8 @@ else:
         service="Haircut + style", stylist=page["stylist"],
         appt_date="Tuesday, November 24, 2026", appt_time="11:00 AM")
     st.code(preview)
-    st.caption("In this class demo the text is shown in the app instead of being sent "
-               "by SMS — a real SMS send would plug in here (for example, Twilio) "
-               "once you add an account.")
+    st.caption("In this class demo the reminder text is shown in the app "
+               "instead of being sent by SMS — a real SMS send would plug in "
+               "here (for example, Twilio) once you add an account. The "
+               "confirmation above is emailed to the client when email is "
+               "set up (see the guide).")

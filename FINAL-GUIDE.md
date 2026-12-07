@@ -1,8 +1,10 @@
 # GlowBook — Final Guide
 
 **DAT 230 A7 Grand Finale — Latesha Asare (solo, junior Computer Science)**
-**Due: Wednesday, December 2, 2026**
+**Due: Monday, December 7, 2026** (moved from December 2 after the in-class presentation)
 **GitHub link: https://github.com/lateshaasare/Glowbook**
+**Live app: https://glowbook-app.streamlit.app**
+**Client booking link: https://bit.ly/styled-by-tesha**
 **Proposal: submitted November 23, 2026 (6-slide deck on Google Slides, plus the wow slide)**
 
 > This guide is the final documentation for the ZIP. It says what GlowBook is,
@@ -65,6 +67,18 @@ On November 30, 2026 the new logic was re-checked directly: booking fees
 (7 clients due to rebook now, 4 more due in the next 7 days on the sample
 data), and Glow Chat (answers "Lace Front Install is $120 and takes
 180 minutes" from the menu, and does not guess at squeeze-ins).
+On December 2, 2026 the client pages were re-checked in a test copy with
+real screenshots: the client link opens on Home (stylist, hours, contact
+only — no services), Book an appointment shows the services and
+everything under them, a test booking (Test Client, Lace Front Install,
+Dec 2 at 10:00 AM, $120 + $50 same-day fee = $170) saved with the
+client's email and landed on a thank-you page of its own, the time
+dropdown shows 10:00 AM–7:00 PM in regular 12-hour times with no
+military time, and the Dashboard's new Latest booking card showed that
+same test booking. Email sending was checked with no credentials
+configured: it fails soft (returns False) and the app shows the
+confirmation on screen instead of crashing — real sending needs the
+secrets in section 6.
 
 ### Requirements
 
@@ -78,8 +92,8 @@ data), and Glow Chat (answers "Lace Front Install is $120 and takes
 
 | File | What it is |
 |---|---|
-| `app.py` (1,017 lines) | The Streamlit app. 5 pages: View my website, Book an appointment, Dashboard, Booking page editor, Reminder texts. |
-| `glowbook.py` (467 lines) | The booking rules, kept separate so they can be tested and explained: loading/saving bookings, conflict detection, next-free-slot finder, template rendering, booking fees, Smart Rebook, Glow Chat, and a rule-based no-show risk score. Section comments explain each part. |
+| `app.py` (1,218 lines) | The Streamlit app. 5 pages in the full app: View my website, Book an appointment, Dashboard, Booking page editor, Reminder texts. The client link shows only Home and Book an appointment (see section 6). |
+| `glowbook.py` (595 lines) | The booking rules, kept separate so they can be tested and explained: loading/saving bookings, conflict detection, next-free-slot finder, template rendering, booking fees, Smart Rebook, Glow Chat, a rule-based no-show risk score, and best-effort email sending (confirmation to the client, notification to the stylist). Section comments explain each part. |
 | `data/bookings.csv` (38 rows) | The dataset — see section 4. |
 | `data/booking_page.json` | The editable booking page: studio name, tagline, about, hours, location, contact, deposit and policies, template choice, the service menu, Book the Look gallery, shop products and videos, and TikTok handle. Edit it in the app, in Booking page editor. |
 | `data/looks/` (3 photos) | Latesha's real finished styles for Book the Look — Chocolate Brown Waves, Jet Black Waves, Sleek Straight Frontal (all Lace Front Install). |
@@ -119,7 +133,7 @@ Pickerington, Ohio location, deposit and policies are in the app too.
 
 | Marking | Weight | How GlowBook meets it |
 |---|---|---|
-| Functionality & Implementation | 40% | Working Streamlit app: client-facing booking website, booking with conflict check and next-free-slot suggestion, dashboard, editable booking-page templates, editable reminder texts, confirmation text shown right after booking. |
+| Functionality & Implementation | 40% | Working Streamlit app: client-facing booking website (Home + Book an appointment on the client link), booking with conflict check and next-free-slot suggestion, date rules (today through Dec 31 of the current year only), 10:00 AM–7:00 PM start times in regular 12-hour time, email field on the booking form, a thank-you page of its own after booking, confirmation email to the client and a notification email to the stylist (sent when email is set up — see section 6), dashboard, editable booking-page templates, editable reminder texts. |
 | Major External Library | 20% | **Streamlit** is the major external library, with **Pandas** for the booking dataset and **Plotly** for the charts. |
 | Dataset Integration & Quality | 20% | 38-row dataset in `data/bookings.csv`, loaded with Pandas, used for booking, the dashboard and the no-show risk score. Dates, services, durations, prices and statuses are all real fields the app reads — not hard-coded numbers. |
 | Visualization | 10% | Dashboard charts (Plotly): bookings by service, by week or by month (pick one), average bookings per weekday, and peak start times in regular 12-hour times, plus a plain-English summary, totals, completed count, no-show rate and sample revenue. |
@@ -130,6 +144,18 @@ Pickerington, Ohio location, deposit and policies are in the app too.
 - **No double-booking:** booking an overlapping slot is refused, the
   conflicting booking is named, and the next free slot that day is
   suggested. Back-to-back appointments are allowed.
+- **Date rules:** the booking form only offers today through Dec 31 of
+  the current year — no past dates, and nothing past the current year.
+  The same check runs on the server side when the booking is saved, so
+  a past date cannot slip through.
+- **Booking hours:** start times run 10:00 AM–7:00 PM, every 30 minutes,
+  shown in regular 12-hour time — no military time anywhere a client
+  sees it (form, free-slot check, thank-you page, confirmation).
+- **Confirmation:** the booking form asks for the client's email. After
+  booking, the client lands on a thank-you page of its own (what she
+  booked, the total, the confirmation, and whether the confirmation
+  email is on its way). The stylist gets the booking on her end too:
+  an email notification, and the Dashboard's Latest booking card.
 - **No-show risk:** a transparent rule-based heuristic (long lead time,
   first-time client, evening slot), with its reasons shown. It is labelled
   a heuristic in the app — not a trained model, and not based on real
@@ -181,15 +207,45 @@ booking shows the price breakdown (service + fees = total) and the fee is
 saved on the booking. No real payment is taken in the app — the money is
 still handled outside it (CashApp / cash), as with the deposit,
 conflict check, sample dataset and dashboard charts.
-Client-only link: classmates book from
-https://glowbook-app.streamlit.app/?client=1 — that link shows ONLY
-View my website and Book an appointment, so a client never even sees the
-Dashboard, Booking page editor or Reminder texts. The plain link
-(https://glowbook-app.streamlit.app) shows all five pages — that is the
-stylist's full app, for the stylist herself and for the professor grading
-it. It is a demo split, not security: anyone who deletes `?client=1`
-from the link gets the full app, which is fine for a class demo — it
-keeps the booking view clean without a password to manage.
+Client-only link: classmates book from https://bit.ly/styled-by-tesha
+(which forwards to https://glowbook-app.streamlit.app/?client=1). That
+link shows ONLY two pages — Home (the top of the website: stylist,
+hours, contact) and Book an appointment (services and everything under
+them — Book the Look, Shop, Watch, Glow Chat and the booking form) — so
+a client never even sees the Dashboard, Booking page editor or Reminder
+texts. The plain link (https://glowbook-app.streamlit.app) shows all five
+pages — that is the stylist's full app, for the stylist herself and for
+the professor grading it. It is a demo split, not security: anyone who
+deletes `?client=1` from the link gets the full app, which is fine for a
+class demo — it keeps the booking view clean without a password to manage.
+Backend: the live app on Streamlit Cloud IS the backend — it runs 24/7
+even when Latesha's Mac is closed, and it is the single copy of the
+bookings file. A booking made on the client link is saved in that live
+copy, so the stylist sees it on the live Dashboard (Latest booking card)
+and, once email is set up, as an email notification. The copy on her Mac
+is for editing and testing; it does not share bookings with the live
+copy. A real database is the documented next step (section 7).
+Confirmation email: the booking form asks for the client's email, and
+after booking the app sends a confirmation email to the client and a
+notification email to the stylist (bookswithtxsh@outlook.com). Sending
+is best-effort and needs email set up once, in Streamlit Cloud: app
+settings → Secrets, add:
+
+```toml
+[email]
+smtp_host = "smtp.gmail.com"
+smtp_port = 587
+smtp_user = "your Gmail address"
+smtp_password = "your Gmail app password"
+```
+
+The app password comes from Google Account → Security → 2-Step
+Verification → App passwords (it is not the Gmail password, and it never
+goes in the code or the ZIP). Until that is set up, both emails fail soft
+and the thank-you page shows the confirmation on screen instead — the
+booking still saves. A question Glow Chat cannot answer is also emailed
+to the stylist the same way, and it is logged on the Dashboard either
+way.
 
 **Planned, not built yet:** a real DM connection for Glow Chat (so it can
 answer clients inside Instagram DMs instead of only on the booking page),
@@ -198,18 +254,22 @@ built yet). Connecting Instagram so the Book the Look gallery updates
 automatically is also still future — for now the stylist adds the looks
 herself.
 
-**Not real yet:** no real SMS and no real payments. The confirmation text is
-shown in the app right after booking; a real SMS send (for example, Twilio)
-would plug in at that spot. The app says this in plain words on the page.
+**Not real yet:** no real SMS and no real payments. The confirmation is
+shown on the thank-you page and emailed when email is set up; a real SMS
+send (for example, Twilio) would plug in at that spot — the app says this
+in plain words on the page. No real payment is taken in the app — the
+money is still handled outside it (CashApp / cash), as with the deposit.
 
 ---
 
 ## 7. Future improvements
 
 1. Real SMS for the confirmation, reminder and Smart Rebook texts
-   (Twilio), so clients actually receive them instead of seeing them in
-   the app — the rebook list and all the message previews are already
-   built (see section 6); only the sending is still future.
+   (Twilio), so clients actually receive them as texts instead of an
+   email / an on-screen confirmation — the rebook list and all the
+   message previews are already built (see section 6); only the SMS
+   sending is still future. The confirmation email is already built
+   (see section 6); it only needs the secrets there to switch on.
 2. Connect Instagram so the Book the Look gallery updates automatically —
    for now the stylist adds the looks herself.
 3. A real DM connection for Glow Chat — the on-page chat is built (see
@@ -236,6 +296,11 @@ would plug in at that spot. The app says this in plain words on the page.
 7. Shop is built as a starter (see section 6) — the full version
    would be a real Amazon storefront embedded on the page, which Amazon
    does not offer, so links are the real answer there too.
+8. A real database (for example, SQLite on the server, or a hosted
+   database) as the bookings store, so the copy on Latesha's Mac and the
+   live copy share the same bookings instead of each keeping its own
+   file. Right now the live app on Streamlit Cloud is the single source
+   of truth (see section 6).
 
 ---
 
@@ -284,7 +349,7 @@ with Google.
 
 ---
 
-## 10. Final ZIP checklist (due December 2, 2026)
+## 10. Final ZIP checklist (due December 7, 2026)
 
 - [ ] All project code (`app.py`, `glowbook.py`, `requirements.txt`)
 - [ ] All assets (dataset `data/bookings.csv`, booking page
@@ -292,7 +357,7 @@ with Google.
 - [ ] This final guide (`FINAL-GUIDE.md`)
 - [ ] GitHub link (in this guide and in the ZIP)
 - [x] Logo picked (Gold Diamond, black + gold) and in the app header + `assets/logo/`; template stays Bold Black (the agreed fallback) unless she picks another in the editor
-- [x] Client-only link checked: https://glowbook-app.streamlit.app/?client=1 shows only View my website and Book an appointment; the plain link shows all five pages for the stylist and the professor
+- [x] Client-only link checked: https://bit.ly/styled-by-tesha shows only Home and Book an appointment; the plain link shows all five pages for the stylist and the professor
 
 ## Still to decide before the ZIP is built
 
@@ -315,4 +380,10 @@ on that date. GitHub link filled in November 29, 2026. Updated
 November 30, 2026: line counts corrected (app.py 1,017, glowbook.py 467),
 Book the Look / Shop & Watch / Smart Rebook descriptions corrected to
 what is actually in the app, and the template list updated to all 6.
-The logo is picked (Gold Diamond, black + gold); the template stays Bold Black unless she picks another.*
+The logo is picked (Gold Diamond, black + gold); the template stays Bold Black unless she picks another. Updated
+December 2, 2026: client pages split into Home + Book an appointment, date
+rules (today–Dec 31), 10:00 AM–7:00 PM 12-hour times, email field +
+confirmation email (send-if-configured, see section 6), thank-you page,
+Dashboard Latest booking card, Glow Chat email notification, bit.ly client
+link, deadline moved to December 7, 2026. Verified in a test copy with
+real screenshots (see section 2).*

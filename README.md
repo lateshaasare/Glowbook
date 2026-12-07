@@ -26,8 +26,10 @@ computer before the first run.
 ## What is inside
 
 - `app.py` — the Streamlit app (the major external library for A7).
-  Five pages: View my website, Book an appointment, Dashboard,
-  Booking page editor, Reminder texts.
+  Five pages in the full app: View my website, Book an appointment,
+  Dashboard, Booking page editor, Reminder texts. The client link
+  (https://bit.ly/styled-by-tesha) shows only Home and Book an
+  appointment.
 - `glowbook.py` — the booking rules, kept separate so they can be tested
   and explained: conflict detection, next-free-slot finder, template
   rendering, and a rule-based no-show risk score.
@@ -56,10 +58,13 @@ computer before the first run.
    shows a live preview of exactly what the client receives.
    Placeholders: `{client} {service} {date} {time} {stylist}`.
 3. **No automatic text right after booking:** booking a client shows the
-   confirmation text immediately, as if it had just been sent. In this
-   class demo it is shown in the app rather than sent by SMS — a real
-   SMS send (for example, Twilio) would plug in at that spot once you
-   add an account. The app says this in plain words on the page.
+   confirmation text immediately, as if it had just been sent — on a
+   thank-you page of its own, and emailed to the client when email is
+   set up (Streamlit Cloud → app settings → Secrets, see FINAL-GUIDE.md
+   section 6). In this class demo it is shown in the app rather than sent
+   by SMS — a real SMS send (for example, Twilio) would plug in at that
+   spot once you add an account. The app says this in plain words on
+   the page.
 
 ## Booking rules (what the professor can test)
 
